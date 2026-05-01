@@ -8,6 +8,10 @@ import AdminLayout from "./layouts/admin"
 import Dashboard from "./pages/admin"
 import AdminBooks from "./pages/admin/books"
 import BookCreate from "./pages/admin/books/create"
+import AdminAuthors from "./pages/admin/authors"
+import AuthorCreate from "./pages/admin/authors/create"
+import AdminGenres from "./pages/admin/genres"
+import GenreCreate from "./pages/admin/genres/create"
 
 function App() {
 
@@ -31,6 +35,16 @@ function App() {
         {/* Admin */}
         <Route path="admin" element={<AdminLayout />} >
           <Route index element={<Dashboard />} />
+
+          <Route path="authors">
+            <Route index element={<AdminAuthors />} />
+            <Route path="create" element={<AuthorCreate />} />
+          </Route>
+
+          <Route path="genres">
+            <Route index element={<AdminGenres />} />
+            <Route path="create" element={<GenreCreate />} />
+          </Route>
           
           <Route path="books">
             <Route index element={<AdminBooks />} />
