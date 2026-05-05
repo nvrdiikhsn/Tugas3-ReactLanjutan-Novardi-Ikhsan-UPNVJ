@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getGenres } from "../../../_services/genres";
+import { getGenres, deleteGenre } from "../../../_services/genres";
 
 export default function AdminGenres() {
   const [genres, setGenres] = useState([]);
+  const [openDropdownId, setOpenDropdownId] = useState(null);
 
   useEffect(() => {
     const fetchGenres = async () => {
@@ -13,6 +14,18 @@ export default function AdminGenres() {
 
     fetchGenres();
   }, []);
+
+  const toggleDropdown = (id) => {
+    setOpenDropdownId(openDropdownId === id ? null : id);
+  };
+
+  const handleDelete = async (id) => {
+    const confirmDelete = window.confirm("Are you sure you want to delete this genre?");
+    if (!confirmDelete) return;
+
+    await deleteGenre(id);
+    setGenres(genres.filter((genre) => genre.id !== id));
+  };
 
   return (
     <>
@@ -38,12 +51,15 @@ export default function AdminGenres() {
                 <th className="px-4 py-3">Name</th>
                 <th className="px-4 py-3">Description</th>
                 <th className="px-4 py-3">Created at</th>
+                <th className="px-4 py-3">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
               {genres.length === 0 ? (
                 <tr>
-                  <td colSpan={3} className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                  <td colSpan={5} className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
                     No genres found.
                   </td>
                 </tr>
@@ -54,6 +70,39 @@ export default function AdminGenres() {
                     <td className="px-4 py-3">{genre.name}</td>
                     <td className="px-4 py-3">{genre.description ?? "-"}</td>
                     <td className="px-4 py-3">{genre.created_at ?? "-"}</td>
+                    <td className="px-4 py-3 flex items-center justify-end relative">
+                      <button
+                        onClick={() => toggleDropdown(genre.id)}
+                        className="inline-flex items-center p-1 text-sm font-medium text-gray-500 hover:text-gray-800 rounded-lg focus:outline-none dark:text-gray-400 dark:hover:text-white"
+                        type="button"
+                      >
+                        <svg className="w-5 h-5" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                          <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z" />
+                        </svg>
+                      </button>
+                      {openDropdownId === genre.id && (
+                        <div className="absolute right-0 mt-2 z-10 w-40 bg-white rounded divide-y divide-gray-100 shadow dark:bg-gray-700 dark:divide-gray-600" style={{ top: "100%", right: 0 }}>
+                          <ul className="py-1 text-sm text-gray-700 dark:text-gray-200" aria-labelledby={`dropdown-button-${genre.id}`}>
+                            <li>
+                              <Link
+                                to={`/admin/genres/edit/${genre.id}`}
+                                className="block py-2 px-4 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"
+                              >
+                                Edit
+                              </Link>
+                            </li>
+                          </ul>
+                          <div className="py-1">
+                            <button
+                              onClick={() => handleDelete(genre.id)}
+                              className="w-full text-left py-2 px-4 text-sm text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 dark:text-gray-200 dark:hover:text-white"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 ))
               )}

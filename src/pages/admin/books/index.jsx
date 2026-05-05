@@ -1,31 +1,36 @@
 import { useEffect, useState } from "react";
-import { getBooks } from "../../../_services/books";
+import { deleteBook, getBooks } from "../../../_services/books";
 import { getGenres } from "../../../_services/genres";
 import { Link } from "react-router-dom";
 import { getAuthors } from "../../../_services/authors";
 
 export default function AdminBooks() {
-  const [books, setBooks] = useState([]);
+  const [books, setBooks] = useState(null);
   const [genres, setGenres] = useState([]);
   const [authors, setAuthors] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   const [openDropdownId, setOpenDropdownId] = useState(null);
 
   useEffect(() => {
     const fetchData = async () => {
-      const [booksData, genresData, authorsData] = await Promise.all([
-        getBooks(),
-        getGenres(),
-        getAuthors(),
-      ])
+      try {
+        const [booksData, genresData, authorsData] = await Promise.all([
+          getBooks(),
+          getGenres(),
+          getAuthors(),
+        ]);
 
-      setBooks(booksData)
-      setGenres(genresData)
-      setAuthors(authorsData)
-    }
+        setBooks(booksData);
+        setGenres(genresData);
+        setAuthors(authorsData);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-    fetchData()
-  }, [])
+    fetchData();
+  }, []);
 
   const getGenreName = (id) => {
     const genre = genres.find((genre) => genre.id === id)
@@ -40,6 +45,15 @@ export default function AdminBooks() {
   const toggleDropdown = (id) => {
     setOpenDropdownId(openDropdownId === id  ? null : id)
   }
+  
+  const handleDelete = async (id) => {
+    const confirmDelete = window.confirm("Are you sure you want to delete this book?");
+
+    if (confirmDelete) {
+      await deleteBook(id);
+      setBooks(books.filter((book) => book.id !== id));
+    }
+  };
   
 
   return (
@@ -128,75 +142,84 @@ export default function AdminBooks() {
                   </tr>
                 </thead>
                 <tbody>
-                  { books.length > 0 ? 
-                  books.map((book) => (
-                  <tr key={book.id} className="border-b dark:border-gray-700">
-                    <th
-                      scope="row"
-                      className="px-4 py-3 font-medium text-gray-900 whitespace-nowrap dark:text-white"
-                    >
-                      { book.title }
-                    </th>
-                    <td className="px-4 py-3">{ book.price}</td>
-                    <td className="px-4 py-3">{ book.stock}</td>
-                    <td className="px-4 py-3">{ book.cover_photo}</td>
-                    <td className="px-4 py-3">
-                      { getGenreName(book.genre_id)}</td>
-                    <td className="px-4 py-3">
-                      { getAuthorName(book.author_id)}</td>
-                    <td className="px-4 py-3 flex items-center justify-end relative">
-                      <button
-                        id={`dropdown-button-${book.id}`}
-                        onClick={() => toggleDropdown(book.id)}
-                        className="inline-flex items-center p-0.5 text-sm font-medium text-center text-gray-500 hover:text-gray-800 rounded-lg focus:outline-none dark:text-gray-400 dark:hover:text-gray-100"
-                        type="button"
-                      >
-                        <svg
-                          className="w-5 h-5"
-                          aria-hidden="true"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
-                          xmlns="http://www.w3.org/2000/svg"
+                  {isLoading ? (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                        Loading...
+                      </td>
+                    </tr>
+                  ) : books && books.length > 0 ? (
+                    books.map((book) => (
+                      <tr key={book.id} className="border-b dark:border-gray-700">
+                        <th
+                          scope="row"
+                          className="px-4 py-3 font-medium text-gray-900 whitespace-nowrap dark:text-white"
                         >
-                          <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z" />
-                        </svg>
-                      </button>
-                      {openDropdownId === book.id && (
-                      <div
-                        id="dropdown"
-                        className="absolute right-0 mt-2 z-10 w-44 bg-white rounded divide-y divide-gray-100 shadow dark:bg-gray-700 dark:divide-gray-600"
-                        style={{ top: "100%", right: "0"}}
-                      >
-                        <ul
-                          className="py-1 text-sm text-gray-700 dark:text-gray-200"
-                          aria-labelledby={`dropdown-button-${book.id}`}
-                        >
-                          <li>
-                            <Link 
-                              to={`/admin/books/edit/${book.id}`}
-                              className="block py-2 px-4 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"
+                          {book.title}
+                        </th>
+                        <td className="px-4 py-3">{book.price}</td>
+                        <td className="px-4 py-3">{book.stock}</td>
+                        <td className="px-4 py-3">{book.cover_photo}</td>
+                        <td className="px-4 py-3">{getGenreName(book.genre_id)}</td>
+                        <td className="px-4 py-3">{getAuthorName(book.author_id)}</td>
+                        <td className="px-4 py-3 flex items-center justify-end relative">
+                          <button
+                            id={`dropdown-button-${book.id}`}
+                            onClick={() => toggleDropdown(book.id)}
+                            className="inline-flex items-center p-0.5 text-sm font-medium text-center text-gray-500 hover:text-gray-800 rounded-lg focus:outline-none dark:text-gray-400 dark:hover:text-gray-100"
+                            type="button"
+                          >
+                            <svg
+                              className="w-5 h-5"
+                              aria-hidden="true"
+                              fill="currentColor"
+                              viewBox="0 0 20 20"
+                              xmlns="http://www.w3.org/2000/svg"
                             >
-                              Edit
-                            </Link>
-                          </li>
-                        </ul>
-                        <div className="py-1">
-                          <button 
-                            onClick={""}
-                            className="block py-2 px-4 text-sm text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 dark:text-gray-200 dark:hover:text-white">
-                            Delete
+                              <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z" />
+                            </svg>
                           </button>
-                        </div>
-                      </div>
-                      )}
-                    </td>
-                  </tr>
-                   ))  : (
-                    <p>Data tidak ditemukan</p>
-                   )
-                }
+                          {openDropdownId === book.id && (
+                            <div
+                              id="dropdown"
+                              className="absolute right-0 mt-2 z-10 w-44 bg-white rounded divide-y divide-gray-100 shadow dark:bg-gray-700 dark:divide-gray-600"
+                              style={{ top: "100%", right: "0" }}
+                            >
+                              <ul
+                                className="py-1 text-sm text-gray-700 dark:text-gray-200"
+                                aria-labelledby={`dropdown-button-${book.id}`}
+                              >
+                                <li>
+                                  <Link
+                                    to={`/admin/books/edit/${book.id}`}
+                                    className="block py-2 px-4 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"
+                                  >
+                                    Edit
+                                  </Link>
+                                </li>
+                              </ul>
+                              <div className="py-1">
+                                <button
+                                  onClick={() => handleDelete(book.id)}
+                                  className="block py-2 px-4 text-sm text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 dark:text-gray-200 dark:hover:text-white"
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
+                        Data tidak ditemukan
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
-              </table>
+            </table>
             </div>
             <nav
               className="flex flex-col md:flex-row justify-between items-start md:items-center space-y-3 md:space-y-0 p-4"
